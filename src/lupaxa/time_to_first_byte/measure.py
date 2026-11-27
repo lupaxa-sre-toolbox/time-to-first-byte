@@ -103,19 +103,7 @@ def _require_count(count: int | None) -> int | None:
 
 
 def _result(
-    *,
-    ok: bool,
-    url: str,
-    sequence: int,
-    dns_ms: float,
-    connect_ms: float,
-    tls_ms: float,
-    ttfb_ms: float | None,
-    status: int | None,
-    redirects: int,
-    final_url: str,
-    detail: str,
-    sample_started: float,
+    *, ok: bool, url: str, sequence: int, dns_ms: float, connect_ms: float, tls_ms: float, ttfb_ms: float | None, status: int | None, redirects: int, final_url: str, detail: str, sample_started: float
 ) -> TimingResult:
     return TimingResult(
         ok=ok,
@@ -132,13 +120,7 @@ def _result(
     )
 
 
-def measure(
-    url: str,
-    *,
-    timeout: float = DEFAULT_TIMEOUT,
-    sequence: int = 0,
-    max_redirects: int = DEFAULT_MAX_REDIRECTS,
-) -> TimingResult:
+def measure(url: str, *, timeout: float = DEFAULT_TIMEOUT, sequence: int = 0, max_redirects: int = DEFAULT_MAX_REDIRECTS) -> TimingResult:
     """Measure the time until the first response byte for one URL."""
     requested_url = _require_url(url)
     timeout = _require_timeout(timeout)
@@ -147,17 +129,7 @@ def measure(
     current_url = requested_url
     redirects = 0
 
-    def build_result(
-        ok: bool,
-        detail: str,
-        dns_ms: float,
-        connect_ms: float,
-        tls_ms: float,
-        ttfb_ms: float | None,
-        status: int | None,
-        redirects: int,
-        final_url: str,
-    ) -> TimingResult:
+    def build_result(ok: bool, detail: str, dns_ms: float, connect_ms: float, tls_ms: float, ttfb_ms: float | None, status: int | None, redirects: int, final_url: str) -> TimingResult:
         return _result(
             ok=ok,
             url=requested_url,
@@ -217,14 +189,7 @@ def measure(
                 host = f"[{host}]"
             if port != default_port:
                 host = f"{host}:{port}"
-            request = (
-                f"GET {path} HTTP/1.1\r\n"
-                f"Host: {host}\r\n"
-                "Cache-Control: no-cache\r\n"
-                "Connection: close\r\n"
-                f"User-Agent: lupaxa-time-to-first-byte/{get_version()}\r\n"
-                "\r\n"
-            ).encode("ascii")
+            request = (f"GET {path} HTTP/1.1\r\nHost: {host}\r\nCache-Control: no-cache\r\nConnection: close\r\nUser-Agent: lupaxa-time-to-first-byte/{get_version()}\r\n\r\n").encode("ascii")
             connection.sendall(request)
 
             response = connection.recv(4096)
@@ -243,17 +208,7 @@ def measure(
                 raise OSError("incomplete response") from exc
 
             if status not in _REDIRECT_STATUSES:
-                return build_result(
-                    True,
-                    DETAIL_OK,
-                    dns_ms,
-                    connect_ms,
-                    tls_ms,
-                    ttfb_ms,
-                    status,
-                    redirects,
-                    current_url,
-                )
+                return build_result(True, DETAIL_OK, dns_ms, connect_ms, tls_ms, ttfb_ms, status, redirects, current_url)
 
             while b"\r\n\r\n" not in response:
                 chunk = connection.recv(4096)
@@ -268,58 +223,18 @@ def measure(
                     location = value.strip().decode("latin-1")
                     break
             if location is None:
-                return build_result(
-                    False,
-                    DETAIL_NO_LOCATION,
-                    dns_ms,
-                    connect_ms,
-                    tls_ms,
-                    None,
-                    status,
-                    redirects,
-                    current_url,
-                )
+                return build_result(False, DETAIL_NO_LOCATION, dns_ms, connect_ms, tls_ms, None, status, redirects, current_url)
             if redirects >= max_redirects:
-                return build_result(
-                    False,
-                    DETAIL_TOO_MANY,
-                    dns_ms,
-                    connect_ms,
-                    tls_ms,
-                    None,
-                    status,
-                    redirects,
-                    current_url,
-                )
+                return build_result(False, DETAIL_TOO_MANY, dns_ms, connect_ms, tls_ms, None, status, redirects, current_url)
             current_url = urljoin(current_url, location)
             redirects += 1
             redirect_parts = urlsplit(current_url)
             if redirect_parts.scheme not in {"http", "https"}:
-                return build_result(
-                    False,
-                    f"{DETAIL_OS_ERROR_PREFIX}redirect scheme must be http or https",
-                    dns_ms,
-                    connect_ms,
-                    tls_ms,
-                    None,
-                    status,
-                    redirects,
-                    current_url,
-                )
+                return build_result(False, f"{DETAIL_OS_ERROR_PREFIX}redirect scheme must be http or https", dns_ms, connect_ms, tls_ms, None, status, redirects, current_url)
             try:
                 _ = redirect_parts.port
             except ValueError:
-                return build_result(
-                    False,
-                    f"{DETAIL_OS_ERROR_PREFIX}invalid port in URL",
-                    dns_ms,
-                    connect_ms,
-                    tls_ms,
-                    None,
-                    status,
-                    redirects,
-                    current_url,
-                )
+                return build_result(False, f"{DETAIL_OS_ERROR_PREFIX}invalid port in URL", dns_ms, connect_ms, tls_ms, None, status, redirects, current_url)
         except socket.gaierror:
             detail = DETAIL_DNS
         except TimeoutError:
@@ -334,17 +249,7 @@ def measure(
             if connection is not None:
                 connection.close()
         if detail is not None:
-            return build_result(
-                False,
-                detail,
-                dns_ms,
-                connect_ms,
-                tls_ms,
-                None,
-                status,
-                redirects,
-                current_url,
-            )
+            return build_result(False, detail, dns_ms, connect_ms, tls_ms, None, status, redirects, current_url)
 
 
 def summarize(results: list[TimingResult] | tuple[TimingResult, ...]) -> TimingSummary:
@@ -368,16 +273,7 @@ def summarize(results: list[TimingResult] | tuple[TimingResult, ...]) -> TimingS
         ttfb_avg = sum(passed_times) / passed
     else:
         ttfb_min = ttfb_max = ttfb_avg = None
-    return TimingSummary(
-        total=total,
-        passed=passed,
-        failed=failed,
-        fail_percent=fail_percent,
-        ttfb_min_ms=ttfb_min,
-        ttfb_avg_ms=ttfb_avg,
-        ttfb_max_ms=ttfb_max,
-        results=collected,
-    )
+    return TimingSummary(total=total, passed=passed, failed=failed, fail_percent=fail_percent, ttfb_min_ms=ttfb_min, ttfb_avg_ms=ttfb_avg, ttfb_max_ms=ttfb_max, results=collected)
 
 
 def run_measurements(
@@ -430,12 +326,7 @@ def run_measurements(
     while count is None or sequence < count:
         if should_stop is not None and should_stop():
             break
-        result = measure(
-            url,
-            timeout=timeout,
-            sequence=sequence,
-            max_redirects=max_redirects,
-        )
+        result = measure(url, timeout=timeout, sequence=sequence, max_redirects=max_redirects)
         results.append(result)
         if on_result is not None:
             on_result(result)

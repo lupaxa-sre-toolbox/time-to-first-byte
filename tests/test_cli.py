@@ -6,13 +6,7 @@ from unittest.mock import patch
 
 import pytest
 
-from lupaxa.time_to_first_byte.cli import (
-    _program_name,
-    build_parser,
-    format_sample_line,
-    format_summary,
-    main,
-)
+from lupaxa.time_to_first_byte.cli import _program_name, build_parser, format_sample_line, format_summary, main
 from lupaxa.time_to_first_byte.measure import TimingResult, TimingSummary
 from lupaxa.time_to_first_byte.version import get_version
 
@@ -84,7 +78,7 @@ def test_parser_overrides() -> None:
             "2.5",
             "--max-redirects",
             "4",
-        ],
+        ]
     )
     assert args.delay == 0.25
     assert args.count == 3
@@ -107,37 +101,18 @@ def test_parser_rejects_invalid_ranges(flag: str, value: str) -> None:
 
 
 def test_format_sample_lines() -> None:
-    assert format_sample_line(_result()) == (
-        "https://example.com seq=0 status=200 redirects=0 "
-        "dns=4.12 ms connect=18.40 ms tls=32.11 ms ttfb=96.55 ms"
-    )
-    assert format_sample_line(_result(ok=False, sequence=1)) == (
-        "https://example.com seq=1 error: connection timed out"
-    )
+    assert format_sample_line(_result()) == ("https://example.com seq=0 status=200 redirects=0 dns=4.12 ms connect=18.40 ms tls=32.11 ms ttfb=96.55 ms")
+    assert format_sample_line(_result(ok=False, sequence=1)) == ("https://example.com seq=1 error: connection timed out")
 
 
 def test_format_summary() -> None:
-    summary = TimingSummary(
-        total=5,
-        passed=4,
-        failed=1,
-        fail_percent=20.0,
-        ttfb_min_ms=80.1,
-        ttfb_avg_ms=96.2,
-        ttfb_max_ms=120.4,
-        results=(),
-    )
-    assert format_summary(summary) == (
-        "\nTTFB Results: Samples (Total/Pass/Fail): [5/4/1] (Failed: 20.00%) "
-        "ttfb min/avg/max=80.10/96.20/120.40 ms"
-    )
+    summary = TimingSummary(total=5, passed=4, failed=1, fail_percent=20.0, ttfb_min_ms=80.1, ttfb_avg_ms=96.2, ttfb_max_ms=120.4, results=())
+    assert format_summary(summary) == ("\nTTFB Results: Samples (Total/Pass/Fail): [5/4/1] (Failed: 20.00%) ttfb min/avg/max=80.10/96.20/120.40 ms")
 
 
 def test_format_all_fail_summary_omits_ttfb() -> None:
     summary = TimingSummary(2, 0, 2, 100.0, None, None, None, ())
-    assert format_summary(summary) == (
-        "\nTTFB Results: Samples (Total/Pass/Fail): [2/0/2] (Failed: 100.00%)"
-    )
+    assert format_summary(summary) == ("\nTTFB Results: Samples (Total/Pass/Fail): [2/0/2] (Failed: 100.00%)")
 
 
 def test_main_success(capsys: pytest.CaptureFixture[str]) -> None:
@@ -149,10 +124,7 @@ def test_main_success(capsys: pytest.CaptureFixture[str]) -> None:
         on_result(summary.results[0])
         return summary
 
-    with patch(
-        "lupaxa.time_to_first_byte.cli.run_measurements",
-        side_effect=fake_run,
-    ) as run:
+    with patch("lupaxa.time_to_first_byte.cli.run_measurements", side_effect=fake_run) as run:
         assert main(["-u", "http://example.com/", "-c", "1"]) == 0
     run.assert_called_once()
     assert run.call_args.kwargs["count"] == 1
@@ -162,10 +134,7 @@ def test_main_success(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_main_failure_exits_one(capsys: pytest.CaptureFixture[str]) -> None:
-    with patch(
-        "lupaxa.time_to_first_byte.cli.run_measurements",
-        return_value=_summary(failed=True),
-    ):
+    with patch("lupaxa.time_to_first_byte.cli.run_measurements", return_value=_summary(failed=True)):
         assert main(["-u", "http://example.com/", "-c", "1"]) == 1
     assert "[1/0/1]" in capsys.readouterr().out
 
@@ -186,10 +155,7 @@ def test_main_interrupt_exits_zero_immediately(capsys: pytest.CaptureFixture[str
         assert callable(handler)
         handler(2, None)
 
-    with (
-        patch("lupaxa.time_to_first_byte.cli.run_measurements", side_effect=fake_run),
-        patch("lupaxa.time_to_first_byte.cli.signal.signal", side_effect=capture),
-    ):
+    with patch("lupaxa.time_to_first_byte.cli.run_measurements", side_effect=fake_run), patch("lupaxa.time_to_first_byte.cli.signal.signal", side_effect=capture):
         assert main([*_BASE, "--count", "1"]) == 0
     output = capsys.readouterr().out
     assert output.count("TTFB Results:") == 1
@@ -214,17 +180,7 @@ def test_program_name(argv0: str, expected: str) -> None:
         ("/path/to/ttfb", "ttfb"),
     ],
 )
-def test_value_error_uses_program_prefix(
-    argv0: str,
-    prefix: str,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    with (
-        patch(
-            "lupaxa.time_to_first_byte.cli.run_measurements",
-            side_effect=ValueError("url scheme must be http or https"),
-        ),
-        patch("lupaxa.time_to_first_byte.cli.sys.argv", [argv0]),
-    ):
+def test_value_error_uses_program_prefix(argv0: str, prefix: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with patch("lupaxa.time_to_first_byte.cli.run_measurements", side_effect=ValueError("url scheme must be http or https")), patch("lupaxa.time_to_first_byte.cli.sys.argv", [argv0]):
         assert main(_BASE) == 1
     assert capsys.readouterr().err == f"{prefix}: url scheme must be http or https\n"

@@ -2,15 +2,7 @@
 
 from __future__ import annotations
 
-from .measure import (
-    DEFAULT_DELAY,
-    DEFAULT_MAX_REDIRECTS,
-    DEFAULT_TIMEOUT,
-    TimingResult,
-    TimingSummary,
-    measure,
-    run_measurements,
-)
+from .measure import DEFAULT_DELAY, DEFAULT_MAX_REDIRECTS, DEFAULT_TIMEOUT, TimingResult, TimingSummary, measure, run_measurements
 from .version import __version__, get_version
 
 __all__ = [

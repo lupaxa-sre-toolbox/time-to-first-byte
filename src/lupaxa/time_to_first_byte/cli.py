@@ -9,15 +9,7 @@ import signal
 import sys
 from types import FrameType
 
-from .measure import (
-    DEFAULT_DELAY,
-    DEFAULT_MAX_REDIRECTS,
-    DEFAULT_TIMEOUT,
-    TimingResult,
-    TimingSummary,
-    run_measurements,
-    summarize,
-)
+from .measure import DEFAULT_DELAY, DEFAULT_MAX_REDIRECTS, DEFAULT_TIMEOUT, TimingResult, TimingSummary, run_measurements, summarize
 from .version import get_version
 
 
@@ -75,47 +67,12 @@ def _program_name(argv0: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``time-to-first-byte`` argument parser."""
-    parser = argparse.ArgumentParser(
-        description="Measure HTTP time to first byte and repeat until interrupted.",
-    )
-    parser.add_argument(
-        "-u",
-        "--url",
-        required=True,
-        metavar="URL",
-        help="HTTP or HTTPS URL",
-    )
-    parser.add_argument(
-        "-d",
-        "--delay",
-        type=_non_negative_delay,
-        default=DEFAULT_DELAY,
-        metavar="SECONDS",
-        help=f"Delay between samples in seconds (default: {DEFAULT_DELAY:g})",
-    )
-    parser.add_argument(
-        "-c",
-        "--count",
-        type=_positive_count,
-        default=None,
-        metavar="N",
-        help="Number of samples (default: run until interrupted)",
-    )
-    parser.add_argument(
-        "-T",
-        "--timeout",
-        type=_positive_timeout,
-        default=DEFAULT_TIMEOUT,
-        metavar="SECONDS",
-        help=f"Socket timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
-    parser.add_argument(
-        "--max-redirects",
-        type=_non_negative_redirects,
-        default=DEFAULT_MAX_REDIRECTS,
-        metavar="N",
-        help=f"Maximum redirects to follow (default: {DEFAULT_MAX_REDIRECTS})",
-    )
+    parser = argparse.ArgumentParser(description="Measure HTTP time to first byte and repeat until interrupted.")
+    parser.add_argument("-u", "--url", required=True, metavar="URL", help="HTTP or HTTPS URL")
+    parser.add_argument("-d", "--delay", type=_non_negative_delay, default=DEFAULT_DELAY, metavar="SECONDS", help=f"Delay between samples in seconds (default: {DEFAULT_DELAY:g})")
+    parser.add_argument("-c", "--count", type=_positive_count, default=None, metavar="N", help="Number of samples (default: run until interrupted)")
+    parser.add_argument("-T", "--timeout", type=_positive_timeout, default=DEFAULT_TIMEOUT, metavar="SECONDS", help=f"Socket timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
+    parser.add_argument("--max-redirects", type=_non_negative_redirects, default=DEFAULT_MAX_REDIRECTS, metavar="N", help=f"Maximum redirects to follow (default: {DEFAULT_MAX_REDIRECTS})")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
 
@@ -134,17 +91,9 @@ def format_sample_line(result: TimingResult) -> str:
 
 def format_summary(summary: TimingSummary) -> str:
     """Return the Ctrl-C / end-of-run results block."""
-    text = (
-        "\nTTFB Results: Samples (Total/Pass/Fail): "
-        f"[{summary.total}/{summary.passed}/{summary.failed}] "
-        f"(Failed: {summary.fail_percent:.2f}%)"
-    )
+    text = f"\nTTFB Results: Samples (Total/Pass/Fail): [{summary.total}/{summary.passed}/{summary.failed}] (Failed: {summary.fail_percent:.2f}%)"
     if summary.ttfb_min_ms is not None:
-        text += (
-            " ttfb min/avg/max="
-            f"{summary.ttfb_min_ms:.2f}/{summary.ttfb_avg_ms:.2f}/"
-            f"{summary.ttfb_max_ms:.2f} ms"
-        )
+        text += f" ttfb min/avg/max={summary.ttfb_min_ms:.2f}/{summary.ttfb_avg_ms:.2f}/{summary.ttfb_max_ms:.2f} ms"
     return text
 
 
@@ -168,14 +117,7 @@ def main(argv: list[str] | None = None) -> int:
 
     previous = signal.signal(signal.SIGINT, _on_interrupt)
     try:
-        summary = run_measurements(
-            args.url,
-            delay=args.delay,
-            timeout=args.timeout,
-            count=args.count,
-            max_redirects=args.max_redirects,
-            on_result=_on_result,
-        )
+        summary = run_measurements(args.url, delay=args.delay, timeout=args.timeout, count=args.count, max_redirects=args.max_redirects, on_result=_on_result)
     except SystemExit as exc:
         return _exit_code(exc)
     except ValueError as exc:

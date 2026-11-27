@@ -313,10 +313,7 @@ def test_measure_strips_url_whitespace(server_url: str) -> None:
 
 
 def test_measure_dns_failure() -> None:
-    with patch(
-        "lupaxa.time_to_first_byte.measure.socket.getaddrinfo",
-        side_effect=socket.gaierror("name resolution failed"),
-    ):
+    with patch("lupaxa.time_to_first_byte.measure.socket.getaddrinfo", side_effect=socket.gaierror("name resolution failed")):
         result = measure("http://example.com/")
 
     assert not result.ok
@@ -328,16 +325,7 @@ def test_measure_dns_failure() -> None:
 
 def test_measure_connect_timeout() -> None:
     fake_socket = _FakeSocket(connect_error=TimeoutError("timed out"))
-    with (
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.getaddrinfo",
-            return_value=[FAKE_ADDRESS],
-        ),
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.socket",
-            return_value=fake_socket,
-        ),
-    ):
+    with patch("lupaxa.time_to_first_byte.measure.socket.getaddrinfo", return_value=[FAKE_ADDRESS]), patch("lupaxa.time_to_first_byte.measure.socket.socket", return_value=fake_socket):
         result = measure("http://example.com/")
 
     assert not result.ok
@@ -347,16 +335,7 @@ def test_measure_connect_timeout() -> None:
 
 def test_measure_connection_refused() -> None:
     fake_socket = _FakeSocket(connect_error=ConnectionRefusedError())
-    with (
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.getaddrinfo",
-            return_value=[FAKE_ADDRESS],
-        ),
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.socket",
-            return_value=fake_socket,
-        ),
-    ):
+    with patch("lupaxa.time_to_first_byte.measure.socket.getaddrinfo", return_value=[FAKE_ADDRESS]), patch("lupaxa.time_to_first_byte.measure.socket.socket", return_value=fake_socket):
         result = measure("http://example.com/")
 
     assert not result.ok
@@ -365,16 +344,7 @@ def test_measure_connection_refused() -> None:
 
 def test_measure_os_error() -> None:
     fake_socket = _FakeSocket(connect_error=OSError("network is unreachable"))
-    with (
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.getaddrinfo",
-            return_value=[FAKE_ADDRESS],
-        ),
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.socket",
-            return_value=fake_socket,
-        ),
-    ):
+    with patch("lupaxa.time_to_first_byte.measure.socket.getaddrinfo", return_value=[FAKE_ADDRESS]), patch("lupaxa.time_to_first_byte.measure.socket.socket", return_value=fake_socket):
         result = measure("http://example.com/")
 
     assert not result.ok
@@ -396,18 +366,9 @@ def test_measure_tls_error() -> None:
         return context
 
     with (
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.getaddrinfo",
-            return_value=[FAKE_ADDRESS],
-        ),
-        patch(
-            "lupaxa.time_to_first_byte.measure.socket.socket",
-            return_value=fake_socket,
-        ),
-        patch(
-            "lupaxa.time_to_first_byte.measure.ssl.create_default_context",
-            create_context,
-        ),
+        patch("lupaxa.time_to_first_byte.measure.socket.getaddrinfo", return_value=[FAKE_ADDRESS]),
+        patch("lupaxa.time_to_first_byte.measure.socket.socket", return_value=fake_socket),
+        patch("lupaxa.time_to_first_byte.measure.ssl.create_default_context", create_context),
     ):
         result = measure("https://example.com/")
 
@@ -451,12 +412,7 @@ def test_run_measurements_repeats_for_count(server_url: str) -> None:
 
 
 def test_run_measurements_stops_before_first_when_asked(server_url: str) -> None:
-    summary = run_measurements(
-        f"{server_url}/",
-        delay=0,
-        count=None,
-        should_stop=lambda: True,
-    )
+    summary = run_measurements(f"{server_url}/", delay=0, count=None, should_stop=lambda: True)
 
     assert summary.total == 0
     assert summary.ttfb_min_ms is None
@@ -487,10 +443,7 @@ def test_run_measurements_rejects_invalid_delay_and_count() -> None:
 
 
 def test_run_measurements_all_failures_have_no_ttfb_stats() -> None:
-    with patch(
-        "lupaxa.time_to_first_byte.measure.measure",
-        return_value=_sample(False, 99.0),
-    ):
+    with patch("lupaxa.time_to_first_byte.measure.measure", return_value=_sample(False, 99.0)):
         summary = run_measurements("http://example.com/", delay=0, count=2)
 
     assert summary.failed == 2
